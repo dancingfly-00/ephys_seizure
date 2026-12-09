@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Info description="1. objective&#xA;    analysis, visualization for seizure (recorded with open ephys and TDT)&#xA;    data import --&gt; preprocessing --&gt; tempo-frequency plot --&gt; zoom-in plot --&gt; seizure detection&#xA;2. toolbox&#xA;    MATLAB R2024b&#xA;    LWQ_myfun&#xA;    TDT&#xA;    open-ephys&#xA;3. agreement&#xA;    data store:&#xA;    test run:&#xA;4. person in charge&#xA;    Liao Wenqing, **"/>

@@ -7,7 +7,7 @@ slprj/
 codegen/
 
 # MATLAB Project --internal file
-resources/project/
+#resources/project/
 
 #external
 src\utils\eeglab-develop
