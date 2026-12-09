@@ -1,0 +1,23 @@
+# MATLAB
+*.asv
+*.m~
+*.autosave
+slprj/
+*.slxc
+codegen/
+
+# MATLAB Project --internal file
+resources/project/
+
+# data (not tracked)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# local personal config
+local_paths.m
+
+# system
+.DS_Store
+Thumbs.db
