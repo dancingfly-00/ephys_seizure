@@ -4,14 +4,14 @@
 %   Ch2         sig-ref
 %   Ch3         ref
 %   Ch3_1       ref filtered
-%% 0. setting environment
-clc;clear all
-addpath('E:\Ephys\code\LWQ\LWQ_myfun');
-addpath('E:\Ephys\code\LWQ\eeglab-develop','-begin');
-rehash;
-fprintf('eeglab:\n');
-which eeglab -all
-disp('0. environment set finish!');
+        % %% 0. setting environment
+        % clc;clear all
+        % addpath('E:\Ephys\code\LWQ\LWQ_myfun');
+        % addpath('E:\Ephys\code\LWQ\eeglab-develop','-begin');
+        % rehash;
+        % fprintf('eeglab:\n');
+        % which eeglab -all
+        % disp('0. environment set finish!');
 %% Importing Ca-ISE data into Matlab
 % ==================================================================
 % ||----@ 命令行----                                               ||

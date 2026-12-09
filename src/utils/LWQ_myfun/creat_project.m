@@ -53,6 +53,9 @@ close(proj);   % save and close
 !git rev-parse --is-inside-work-tree
 
 
+%%
+cmd
+taskkill /F /IM MATLAB.exe /T
 
 
 %%

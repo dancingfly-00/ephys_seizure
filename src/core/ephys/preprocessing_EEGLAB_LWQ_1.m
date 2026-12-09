@@ -34,17 +34,17 @@
 %  [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, 0);  
 %  EEG = eeg_checkset(EEG);
 %  eeglab redraw;           % refresh EEGLAB state
-%% 0. setting environment
-clc;clear all
-% add LWQ/eeglab-develop to path
-addpath('E:\Ephys\code\LWQ\LWQ_myfun');
-addpath('E:\Ephys\code\LWQ\eeglab-develop','-begin');
-rehash;
-fprintf('eeglab:\n');
-which eeglab -all
-disp('0. environment set finish!');
-stim_intervals=[];
-stimu_raw=[];
+        % %% 0. setting environment
+        % clc;clear all
+        % % add LWQ/eeglab-develop to path
+        % addpath('E:\Ephys\code\LWQ\LWQ_myfun');
+        % addpath('E:\Ephys\code\LWQ\eeglab-develop','-begin');
+        % rehash;
+        % fprintf('eeglab:\n');
+        % which eeglab -all
+        % disp('0. environment set finish!');
+        % stim_intervals=[];
+        % stimu_raw=[];
 %% 1.1. (option: TDT) Importing TDT data into Matlab
 % ==================================================================
 % ||----@ 命令行----                                               ||
@@ -57,8 +57,8 @@ dataPath = 'E:\Ephys\TDT\Subject1-261104-153221';     % <<< 修改此处：TDT�
 ann_text='20261104 Ca-SCA+ KA syst.+ TDT + MRI';           % <<< 修改此处：实验简介，作为最终绘图标题
 %---------------------------------------------------------------/////////////
 is_TDT=1; recording_no=0;
-addpath(genpath('E:\Ephys\code\LWQ\TDTMatlabSDK\TDTSDK'),'-begin');
-rehash;
+% addpath(genpath('E:\Ephys\code\LWQ\TDTMatlabSDK\TDTSDK'),'-begin');
+% rehash;
 fprintf('time2sample:\n');
 which time2sample -all
 cd(dataPath);

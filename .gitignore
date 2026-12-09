@@ -7,11 +7,12 @@ slprj/
 codegen/
 
 # MATLAB Project --internal file
-#resources/project/
+# resources/project/
 
 #external
-src\utils\eeglab-develop
-src\utils\open-ephys-matlab-tools-v1300
+#src\utils\eeglab-develop
+#src\utils\open-ephys-matlab-tools-v1300
+
 
 # data (not tracked)
 data/raw/*
