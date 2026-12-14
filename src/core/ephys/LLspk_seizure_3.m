@@ -9,7 +9,7 @@
 % || 回到想要分析数据的文件夹路径，例如 E:\Ephys\2026-06-09_12-03-16                ||
 % ================================================================================
 % 需要检查的变量名
-addpath('E:\Ephys\code\LWQ\LWQ_myfun');
+% addpath('E:\Ephys\code\LWQ\LWQ_myfun');
 var_names = {'EEG','stim_intervals', 'd_eeg', 'ann_text', 'dataPath'};
 for i = 1:length(var_names)
     vname = var_names{i};
@@ -68,7 +68,7 @@ while true
 end
 baseline_duration = [baselineStart, baselineEnd];
 n_baseline=round(baselineStart*sfx)+1 : round(baselineEnd*sfx);
-d_eeg=d_eeg-median(d_eeg(n_baseline));    %基线中位数校正到
+d_eeg=d_eeg-median(d_eeg(n_baseline));    %基线中位数校正到0
 numsamples=round(llw*sfx);                % 窗内样本点数
 nhf=floor(numsamples/2);                         %半窗样本点数
 disp('1. value initialized!');
@@ -113,11 +113,21 @@ Xbase = Xbase_raw(valid, :);
 if size(Xbase,1) < 10
     warning('基线有效峰仅 %d 个，马氏距离不可靠', size(Xbase,1));
 end
+
+Xbase_disp(Xbase);
+
+
 % 稳健标准化（治量纲差异，也让 robustcov 更稳）
 mu_s = median(Xbase,1);
 s_s  = 1.4826*mad(Xbase,0,1); s_s(~isfinite(s_s) | s_s==0) = 1;
 XbaseZ = (Xbase - mu_s)./s_s;
 XnewZ  = (Xnew_raw - mu_s)./s_s;
+
+% %改d_eeg权重
+% w = 10;   % 幅值权重，>1 放大，<1 削弱
+% XbaseZ(:,2) = XbaseZ(:,2) * w;
+% XnewZ(:,2)  = XnewZ(:,2)  * w;
+
 disp('    d. Xbase 构造完成...');
 % 2.5. 马氏距离判定
 k = 3.0;                                  % 经验系数，不用 3.37
@@ -128,12 +138,25 @@ else
     warning('基线峰太少，robustcov 不可靠，回退相关阵');
     Sigma = corrcoef(XbaseZ);
 end
+%-----------------------------
 if any(isnan(Sigma(:))) || any(isinf(Sigma(:))) || rcond(Sigma) < 1e-12
     warning('Sigma 退化/含NaN，回退相关阵');
     R = corrcoef(XbaseZ);
     if any(isnan(R(:))), R = eye(size(XbaseZ,2)); end
     Sigma = R;
 end
+
+% % 退化/含NaN 检查（保留原逻辑，但回退时用对角阵而非相关阵）
+% if any(isnan(Sigma(:))) || any(isinf(Sigma(:))) || rcond(Sigma) < 1e-12
+%     warning('Sigma 退化/含NaN，回退对角阵');
+%     Sigma = diag(diag(corrcoef(XbaseZ)));
+%     if any(isnan(Sigma(:))), Sigma = eye(size(XbaseZ,2)); end
+% end
+% 
+% % >>> 关键改动：去掉特征间相关性，只保留各维方差 <<<
+% Sigma = diag(diag(Sigma));
+
+%-------------------
 Sinv = pinv(Sigma);
 dBase = mahalDist(XbaseZ, mu, Sinv);
 thrD  = median(dBase) + k*1.4826*mad(dBase,0);
@@ -144,7 +167,7 @@ d = mahalDist(XnewZ, mu, Sinv);
 isSpike = d > thrD;
 fprintf('    基线峰%d, thrD=%.3f, 检出%d\n', size(Xbase,1), thrD, sum(isSpike));
 spike_value=[];spike_loc=[];spike_time=[];
-idx=(isSpike').*is_pk_win;
+idx = isSpike(:)' & is_pk_win(:)';
 spike_loc = (find(idx))';        % 所有为1的样本序号（列向量）
 spike_value=d_eeg(spike_loc)';
 disp('    e. 马氏判定完成...');
@@ -347,7 +370,7 @@ disp('5. output finish!');
 % || plot-->scroll查看spike是否准确标记                                                         ||
 % ==============================================================================================
 %  -----------------填写存储spike的txt文件名--------------///////////
-event_table = readtable('LLspike20261204_160439.txt'); % <<< 修改此处：LLspike*.txt文件名（点击txt文件，可用ctrl+c复制文件名）
+event_table = readtable('LLspike20261209_233245.txt'); % <<< 修改此处：LLspike*.txt文件名（点击txt文件，可用ctrl+c复制文件名）
 %-------------------------------------------------------///////////
 if isempty(event_table)
     warning('no spike in txt file!');
@@ -392,8 +415,23 @@ disp('spike events loaded!');
 % ||    弹出的窗口中，鼠标点击曲线上的点，可以显示具体时间和幅值，方便调整时间点输入     ||
 % ================================================================================
 % ------------------手动输入想要显示的时间点----------------------/////////////
-point_time = 5016.764; % <<< 修改此处：具体时间点（1个）
+point_time =58.947; % <<< 修改此处：具体时间点（1个）
 %---------------------------------------------------------------/////////////
+    % % ===== Xbase 三列：中位数 ± 6×稳健标准差（1.4826*MAD）=====
+    % colNames = {'L','d_eeg','slp_all'};
+    % fprintf('\n%-10s %14s %14s %14s %14s\n', ...
+    %     'feature','median','robustStd','med-6rStd','med+6rStd');
+    % for c = 1:3
+    %     x  = Xbase(:,c);
+    %     x  = x(isfinite(x));
+    %     med = median(x);
+    %     rsd = 1.4826 * mad(x, 0);
+    %     fprintf('%-10s %14.6g %14.6g %14.6g %14.6g\n', ...
+    %         colNames{c}, med, rsd, med-6*rsd, med+6*rsd);
+    % end
+
+    Xbase_disp(Xbase);
+
 point_no=point_time*sfx;
 t_abs = (point_no-nhf : point_no+nhf-1) / sfx;   % 秒
 % ------- 画图 ----------
@@ -423,12 +461,28 @@ ylabel('Amplitude');
 grid on;
 % ---- 开启数据光标：悬停/点击显示时间 ----
 dcm = datacursormode(gcf);
-set(dcm, 'Enable', 'on', 'UpdateFcn', @(src,evt) tipTime(evt, sfx));
+set(dcm, 'Enable', 'on', 'UpdateFcn', @tipTime);
+
+
+function Xbase_disp(Xbase)
+% ===== Xbase 三列：中位数 ± 6×稳健标准差（1.4826*MAD）=====
+    colNames = {'L','d_eeg','slp_all'};
+    fprintf('\n%-10s %14s %14s %14s %14s\n', ...
+        'feature','median','robustStd','med-6rStd','med+6rStd');
+    for c = 1:3
+        x  = Xbase(:,c);
+        x  = x(isfinite(x));
+        med = median(x);
+        rsd = 1.4826 * mad(x, 0);
+        fprintf('%-10s %14.6g %14.6g %14.6g %14.6g\n', ...
+            colNames{c}, med, rsd, med-6*rsd, med+6*rsd);
+    end
+end
+
 % ---- 局部函数：datatip 显示内容（必须放在脚本最末尾） ----
-function txt = tipTime(evt)
-    pos = evt.Position;            % [x, y]
-    t_sec = pos(1);                % 横轴即绝对秒
+function txt = tipTime(~, evt)
+    pos = evt.Position;
+    t_sec = pos(1);
     txt = {sprintf('%.3f s', t_sec), ...
            sprintf('%.2f', pos(2))};
 end
-

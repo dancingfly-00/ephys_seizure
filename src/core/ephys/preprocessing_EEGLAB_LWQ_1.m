@@ -43,8 +43,7 @@
         % fprintf('eeglab:\n');
         % which eeglab -all
         % disp('0. environment set finish!');
-        % stim_intervals=[];
-        % stimu_raw=[];
+
 %% 1.1. (option: TDT) Importing TDT data into Matlab
 % ==================================================================
 % ||----@ 命令行----                                               ||
@@ -53,12 +52,14 @@
 % || 运行该节代码                                                   ||
 % ==================================================================
 % -------------------手动输入2个基本信息----------------------------///////////
-dataPath = 'E:\Ephys\TDT\Subject1-261104-153221';     % <<< 修改此处：TDT数据路径
-ann_text='20261104 Ca-SCA+ KA syst.+ TDT + MRI';           % <<< 修改此处：实验简介，作为最终绘图标题
+dataPath = 'E:\Ephys\TDT\Subject1-261105-151704';     % <<< 修改此处：TDT数据路径
+ann_text='20261105 Ca-SCA+ KA syst.+ TDT + MRI';           % <<< 修改此处：实验简介，作为最终绘图标题
 %---------------------------------------------------------------/////////////
+stim_intervals=[];
+stimu_raw=[];
 is_TDT=1; recording_no=0;
-% addpath(genpath('E:\Ephys\code\LWQ\TDTMatlabSDK\TDTSDK'),'-begin');
-% rehash;
+addpath(genpath('E:\Ephys\code\LWQ\TDTMatlabSDK\TDTSDK'),'-begin');
+rehash;
 fprintf('time2sample:\n');
 which time2sample -all
 cd(dataPath);
@@ -104,13 +105,15 @@ else
     onset_t = [];
 end
 % 检查并保存
+EEG.setname = ['TDT raw'];
 EEG = eeg_checkset(EEG);
 [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, 0);
 %EEG = eeg_retrieve(ALLEEG, CURRENTSET);
 eeglab redraw;
+disp('added all trigger');
 
-
-EEG = my_trigger_merge(EEG, TDT_data,'WriteTxt', true);
+% EEG = my_trigger_merge(EEG, TDT_data,'WriteTxt', true);
+EEG = my_trigger_merge(EEG, TDT_data,'Pattern','per volume','WriteTxt', true);
 EEG.setname = ['TDT merged evt'];
 EEG = eeg_checkset(EEG);
 eeglab redraw;
@@ -158,6 +161,7 @@ eeglab redraw;
 disp('1. open ephys data initialization finish!');
 %% 2. preprocess_resampling
 EEG = pop_resample(EEG,2000); % resampling to reduce computational burden, 30k --> 2k
+EEG.setname=[EEG.setname '_r'];
 EEG = eeg_checkset(EEG);
 eeglab redraw;
 EEG_suffix='r';
@@ -232,19 +236,20 @@ EEG_suffix=[EEG_suffix 'c'];
 disp('4. channel & time selection finish!');
 %% 5.1. 预处理-optional: TDT 去噪 1 去除梯度磁场噪声
 % ========================================================================
+% || 如果有无trigger段，可先跑第6步，删除无trigger段                        ||
 % ||----@ EEGLAB----                                                     ||
 % || Tools --> FMRIB Tools --> FASTR: Remove FMRI gradient artifacts     ||
 % || 设置参数：                                                           ||
 % ||     0 Hz                                                            ||
 % ||     10 folds                                                        ||
 % ||     30 window length                                                ||
-% ||     slice; trigger_onset                                            ||
+% ||     slice; trigger_onset 或 trigger_merge                                            ||
 % ||     勾选Advanced options，默认参数0.03，auto                         ||
 % || 点OK运行。运行后plot查看结果。若不满意，修改参数重试                    ||
 % || 运行该节代码                                                         ||
 % ========================================================================
 disp('marked s_on, event No.:');
-find(strcmp({EEG.event.type}, 's_on'))
+find(strcmp({EEG.event.type}, 's_on')) % EEG.event(s_on_i).latency/EEG.srate
 disp('marked s_off, event No.:');
 find(strcmp({EEG.event.type}, 's_off'))
 EEG_suffix=[EEG_suffix 't'];
@@ -308,7 +313,6 @@ if is_notch == 1
         end
         % % 2. 对临时数据进行滤波
         % EEG_temp = pop_eegfiltnew(EEG_temp, 'locutoff',1);
-        % 
         % EEG_temp = pop_eegfiltnew(EEG_temp, 'locutoff',48,'hicutoff',52,'revfilt',1); % 50Hz notch
         %  EEG_temp = pop_eegfiltnew(EEG_temp, 'locutoff',98,'hicutoff',102,'revfilt',1); % 谐波notch（250Hz）
         %  EEG_temp = pop_eegfiltnew(EEG_temp, 'locutoff',148,'hicutoff',152,'revfilt',1); % 谐波notch（150Hz）
@@ -360,13 +364,13 @@ disp('5.2. denoise-1: notch finish!');
 % 1) -----------------填写是否denoise标识----------------///////////
 is_denoise=0; % <<< 修改此处：0不需要denoise，1需要denoise
 %-------------------------------------------------------///////////
-if ~is_denoise
-    EEG_temp = pop_select(EEG, 'channel', ch_denoise);
-    EEG_temp = pop_eegfiltnew(EEG_temp, 'hicutoff',300);% 20260825, change 300 --> 500Hz
-    EEG.data(ch_denoise, :) = EEG_temp.data;
-    clear EEG_temp;
-end
-if is_denoise==1
+% if ~is_denoise
+%     EEG_temp = pop_select(EEG, 'channel', ch_denoise);
+%     EEG_temp = pop_eegfiltnew(EEG_temp, 'hicutoff',300);% 20260825, change 300 --> 500Hz
+%     EEG.data(ch_denoise, :) = EEG_temp.data;
+%     clear EEG_temp;
+% end
+if is_denoise
     EEG.data(ch_notch, :) = EEG.data(ch_denoise, :) ;%第二列为当前数据情况，便于反复denoise
 % 2) -----------------填写干扰起止时间--------------------///////////
     denoise_interval=[1983 2042];% <<< 修改此处：填写噪声时间段 (s)，如果有多段，以分号隔开
@@ -489,15 +493,37 @@ if is_denoise==1
         sgtitle(title_tx);
     end
 end
+% ---------------------low pass 300Hz-----------------------
+% % 参数设定
+%     srate=EEG.srate;
+%     cutoff = 300;            % -6dB 截止频率
+%     trans_bw = 100;          % 过渡带宽度，先设宽一些（Hz）
+%     dev = 0.001;             % 对应约 -60 dB 阻带衰减（比 Hamming 的 -53 dB 更低）
+% 
+%     % 计算 Kaiser 窗的 beta 参数和所需阶数
+%     beta = pop_kaiserbeta(dev);
+%     order = pop_firwsord('kaiser', srate, trans_bw, dev);
+% 
+% 
+%     % 应用 Kaiser 窗 FIR 低通滤波
+%     EEG_temp = pop_select(EEG, 'channel', ch_denoise);    
+%     EEG_temp = pop_firws(EEG_temp, 'fcutoff', cutoff, 'ftype', 'lowpass', ...
+%         'wtype', 'kaiser', 'warg', beta, 'forder', order);
+%     EEG.data(ch_denoise, :) = EEG_temp.data;
+%     clear EEG_temp;
+    EEG_temp = pop_select(EEG, 'channel', ch_denoise);
+    EEG_temp = pop_eegfiltnew(EEG_temp, 'hicutoff',300);% 20260825, change 300 --> 500Hz
+    EEG.data(ch_denoise, :) = EEG_temp.data;
+    clear EEG_temp;
 %-----------------------------
-EEG = eeg_checkset(EEG);
-eeglab redraw;
+9
 disp('5.3. denoise-2: segmented denoise finish!');
 %% 可选。视情况运行：绘图显示特定时间段数据的频谱
 srate=EEG.srate;
-start_sec = 5010; %想要显示的时间段，开始
-end_sec = 5018; %想要显示的时间段，结束
+start_sec = 500; %想要显示的时间段，开始
+end_sec = 1500; %想要显示的时间段，结束
 show_ch=ch_denoise;
+%show_ch=ch_raw;
 start_idx = round(start_sec * srate) + 1;
 end_idx = round(end_sec * srate);
 % 提取这段数据
@@ -537,7 +563,7 @@ stim_intervals=[s_on_new' s_off_new'];
 EEG_suffix=[EEG_suffix 'a']; % 删去artifact后
 disp('6. artifact removal finish!');
 %% 7. 保存数据
-save_EEG_name=['EEG_' EEG_suffix '.mat'];%save_EEG_name=['EEG_' EEG.setname '.mat'];
+save_EE7G_name=['EEG_' EEG_suffix '.mat'];%save_EEG_name=['EEG_' EEG.setname '.mat'];
 EEG.setname=EEG_suffix;
 save(save_EEG_name,'EEG'); %保存EEG结构
 if is_notch || is_denoise
@@ -638,8 +664,8 @@ end
 fclose(fid);
 fprintf('trigger_onset 已保存到：%s\n', trigger_e_File);
 
-
-%% 1,2,3 code完全分析完，退出MATLAB前运行，移除代码路径
-rmpath('E:\Ephys\code\LWQ\eeglab-develop');
-rmpath(genpath('E:\Ephys\code\LWQ\open-ephys-matlab-tools-v1300'));
-disp('codepath removed! OK to close');
+%%
+% %% 1,2,3 code完全分析完，退出MATLAB前运行，移除代码路径
+% rmpath('E:\Ephys\code\LWQ\eeglab-develop');
+% rmpath(genpath('E:\Ephys\code\LWQ\open-ephys-matlab-tools-v1300'));
+% disp('codepath removed! OK to close');

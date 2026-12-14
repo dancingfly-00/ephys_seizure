@@ -12,13 +12,16 @@ function EEG = my_trigger_merge(EEG, data, varargin)
 %   'WriteTxt'   : 是否导出 txt，默认 false（仅调试用）
 %   'AddPath'    : 是否 addpath 硬编码目录，默认 false
 %   'EventField' : 写回 EEG.event 的 trigger 来源，'slice'|'cycle'，默认 'slice'
+%   Pattern - 字符串，取值:
+%             'per slice*phase' | 'per phase' | 'per volume'
+%         原样返回（函数提前结束）； ype(1:10);    type (1:1200)
 %
 % 输出：
 %   EEG.event 追加 trigger 事件（type/latency/duration），并 eeg_checkset
 
     %% ---------- 0. 参数解析 ----------
     p = inputParser;
-    addParameter(p, 'Pattern',    []);      % 空 = 自动推断
+    addParameter(p, 'Pattern',    'per slice*phase');      % 空 = 自动推断
     addParameter(p, 'DurTol',     1e-3);
     addParameter(p, 'WriteTxt',   false);
     addParameter(p, 'AddPath',    false);
@@ -32,6 +35,21 @@ function EEG = my_trigger_merge(EEG, data, varargin)
         rehash;
     end
 
+    % ---- 入口判断 ----
+    Pattern=opt.Pattern;
+    switch lower(strtrim(Pattern))
+        case 'per slice*phase'
+            disp('remove trigger artifact per slice*phase: do not merge..return...');
+            % 不运行该函数，直接返回
+            return;
+        case 'per phase'
+            % 继续
+        case 'per volume'
+            % 继续
+        otherwise
+            error('getPattern:invalidInput', ...
+                'Pattern 必须为 "per slice*phase" / "per phase" / "per volume"，当前: %s', Pattern);
+    end
     %% ---------- 1. 读 trigger onset/offset ----------
     if ~isfield(data, 'epocs') || ~isfield(data.epocs, 'PtC0')
         warning('my_trigger:noPtC0', 'data.epocs.PtC0 不存在，跳过 trigger 处理');
@@ -62,23 +80,32 @@ function EEG = my_trigger_merge(EEG, data, varargin)
     [~, ~, type] = uniquetol(tick_dur, opt.DurTol, 'DataScale', 1);
     % uniquetol 的第三输出是每个元素的类索引（从 1 开始），即 type
     type = type(:);
-    tabulate(type);
+    org_type=tabulate(type);
     fprintf('[my_trigger] 共 %d 个 trigger，%d 种 duration type\n', ...
         n, numel(unique(type)));
     fprintf('[my_trigger] type 序列前 20: %s\n', mat2str(type(1:min(20,n))'));
 
     %% ---------- 3. 自动推断 cycle pattern（若未指定） ----------
-    opt.Pattern=type(1:1200)';%
-    pattern = opt.Pattern;
-    if isempty(pattern)
-        pattern = infer_cycle_pattern(type);
-        if isempty(pattern)
-            warning('my_trigger:noPattern', ...
-                '未能自动推断 cycle pattern，跳过压缩（仅保留逐 trigger）');
-        else
-            fprintf('[my_trigger] 自动推断 pattern = %s\n', mat2str(pattern));
-        end
+
+    % ---- 根据 Pattern 重赋值 ----
+    switch lower(strtrim(Pattern))
+        case 'per phase'
+            pattern = type(1:10)';
+            disp('merge per phase, 1-10');
+        case 'per volume'
+            pattern = type(1:1200)';
+            disp('merge per volume, 1-1200');
     end
+    
+    % if isempty(pattern)
+    %     pattern = infer_cycle_pattern(type);
+    %     if isempty(pattern)
+    %         warning('my_trigger:noPattern', ...
+    %             '未能自动推断 cycle pattern，跳过压缩（仅保留逐 trigger）');
+    %     else
+    %         fprintf('[my_trigger] 自动推断 pattern = %s\n', mat2str(pattern));
+    %     end
+    % end
 
     %% ---------- 4. 压缩 cycle（可选） ----------
     evt_src = struct('type', {}, 'onset', {}, 'dur', {});
@@ -116,8 +143,15 @@ function EEG = my_trigger_merge(EEG, data, varargin)
     %                    'duration', cell(1, nEvt));
 
     allTypes = [evt_src.type];      % 拼成数值数组（type 为数值）
-    [modeType, modeCount] = mode(allTypes);
-    fprintf('最多的 type = %d，出现 %d 次\n', modeType, modeCount);
+                    % [modeType, modeCount] = mode(allTypes);
+                    % fprintf('最多的 type = %d，出现 %d 次\n', modeType, modeCount);
+add_type = allTypes(~ismember(allTypes, org_type));
+%-------
+if isempty(add_type)
+    error('排除后数组为空，没有可选元素');
+end
+[modeType, modeCount] = mode(add_type);
+%------
 
 mask = ([evt_src.type] == modeType);     % 命中的索引
 idxHit = find(mask);
@@ -170,7 +204,7 @@ function [cyc_type, cyc_onset, cyc_dur, nCyc, nKept] = compress_cycles( ...
     nCyc = 0; nKept = 0;
     i = 1;
     while i <= n
-        if i + L - 1 <= n && isequal(type(i:i+L-1)', pattern)
+        if i + L - 1 <= n && isequal(type(i:i+L-1)', pattern)%符合pattern
             cyc_type(end+1,1)  = max(type) + 1;      %#ok<AGROW>
             cyc_onset(end+1,1) = onset(i);           %#ok<AGROW>
             cyc_dur(end+1,1)   = sum(dur(i:i+L-1));  %#ok<AGROW>

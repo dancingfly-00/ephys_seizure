@@ -43,27 +43,55 @@ for i = 1:numel(files)
     fprintf('dt%d ← %s\n', i, files{i});
 end
 disp('完成：dt1, dt2, ... 已加载到工作区');
-raw_sig =  dt1.V20261127_K_Ch1.values';     % <<< 修改此处：sig数据
-raw_diff = dt1.V20261127_K_Ch2.values';     % <<< 修改此处：sig-ref数据
-raw_ref =  dt1.V20261127_K_Ch3.values';     % <<< 修改此处：ref数据
+raw_sig =  dt1.ISE_Ch1.values';     % <<< 修改此处：sig数据
+raw_diff = dt1.ISE_Ch2.values';     % <<< 修改此处：sig-ref数据
+raw_ref =  dt1.ISE_Ch3.values';     % <<< 修改此处：ref数据
 % 如果是分段记录的多个，按下面格式导入
-raw_sig =  [dt1.V20261113_Ca2__Ch1.values' dt2.V20261113_Ca2__2_Ch1.values' dt3.V20261113_Ca2__3_Ch1.values' dt4.V20261113_Ca2__4_Ch1.values'];
-raw_diff = [dt1.V20261113_Ca2__Ch2.values' dt2.V20261113_Ca2__2_Ch2.values' dt3.V20261113_Ca2__3_Ch2.values' dt4.V20261113_Ca2__4_Ch2.values'];
-raw_ref =  [dt1.V20261113_Ca2__Ch3.values' dt2.V20261113_Ca2__2_Ch3.values' dt3.V20261113_Ca2__3_Ch3.values' dt4.V20261113_Ca2__4_Ch3.values'];
+% raw_sig =  [dt1.V20261113_Ca2__Ch1.values' dt2.V20261113_Ca2__2_Ch1.values' dt3.V20261113_Ca2__3_Ch1.values' dt4.V20261113_Ca2__4_Ch1.values'];
+% raw_diff = [dt1.V20261113_Ca2__Ch2.values' dt2.V20261113_Ca2__2_Ch2.values' dt3.V20261113_Ca2__3_Ch2.values' dt4.V20261113_Ca2__4_Ch2.values'];
+% raw_ref =  [dt1.V20261113_Ca2__Ch3.values' dt2.V20261113_Ca2__2_Ch3.values' dt3.V20261113_Ca2__3_Ch3.values' dt4.V20261113_Ca2__4_Ch3.values'];
 
-% 弹窗输入刺激时间
-prompt = {'输入刺激/给药时间 (单位 s):'};
+                    % 弹窗输入刺激时间
+                    prompt = {'输入刺激/给药时间 (单位 s):'};
+                    dlgtitle = '设置刺激时间';
+                    dims = [1 35];
+                    definput = {'3600'}; % 默认值
+                    answer = inputdlg(prompt,dlgtitle,dims,definput);
+                    if isempty(answer)
+                        error('用户取消输入，脚本终止');
+                    end
+                    stimu_time = str2double(answer{1});
+                    if isnan(stimu_time)
+                        error('输入不是有效数字！');
+                    end
+
+
+
+%% ---- 弹窗输入刺激时间（1 个或多个）----
+prompt   = {'输入刺激/给药时间 (单位 s，多个用逗号或空格分隔):'};
 dlgtitle = '设置刺激时间';
-dims = [1 35];
-definput = {'3600'}; % 默认值
-answer = inputdlg(prompt,dlgtitle,dims,definput);
+dims     = [1 45];
+definput = {'3600'};
+answer   = inputdlg(prompt, dlgtitle, dims, definput);
+
 if isempty(answer)
     error('用户取消输入，脚本终止');
 end
-stimu_time = str2double(answer{1});
-if isnan(stimu_time)
-    error('输入不是有效数字！');
+
+% 解析多个数值：逗号、空格、分号、中文逗号/分号均可分隔
+strInput = strtrim(answer{1});
+parts    = regexp(strInput, '[,\s;，；]+', 'split');
+parts    = parts(~cellfun(@isempty, parts));
+stimu_time = str2double(parts);
+
+if any(isnan(stimu_time))
+    error('输入包含无效数字，请检查！输入为：%s', strInput);
 end
+stimu_time = sort(stimu_time(:)');   % 行向量并排序
+
+fprintf('刺激时间：%s s\n', num2str(stimu_time));
+%%
+
 
 
 % 弹窗输入采样率
@@ -110,6 +138,7 @@ labels = {'Sig','Sig-Ref','Ref','Sig_low','Sig-Ref_low','Ref_low','Ref_high'};
 % resample
 sfx=2000;
 EEG = pop_resample(EEG,sfx); % resampling to reduce computational burden, 25k --> 2k
+EEG.setname='r';
 EEG = eeg_checkset(EEG);
 eeglab redraw;
 
@@ -126,6 +155,7 @@ EEG_temp = pop_select(EEG, 'channel', 3);
 EEG_temp = pop_eegfiltnew(EEG_temp, 'locutoff',1);
 EEG_temp = pop_eegfiltnew(EEG_temp, 'hicutoff',300);
 EEG.data(7,:)=EEG_temp.data;
+EEG.setname='rf';
 EEG = eeg_checkset(EEG);
 eeglab redraw;
 
@@ -161,6 +191,12 @@ labels = {'Sig','Sig-Ref','Ref_low','Ref_high'};
 [EEG.chanlocs(1:EEG.nbchan).labels] = deal(labels{:});
 EEG = eeg_checkset(EEG);eeglab redraw;
 
+%%
+%为了显示方便，提取处理后的通道
+EEG = pop_select(EEG, 'channel', [2 4]);
+labels = {'Sig-Ref','Ref_high'};
+[EEG.chanlocs(1:EEG.nbchan).labels] = deal(labels{:});
+EEG = eeg_checkset(EEG);eeglab redraw;
 %% save
 save('EEG_4ch.mat','EEG');
 %% seizure 绘制频率分布图
@@ -171,7 +207,7 @@ my_tf_plot(d_plot,EEG);
 %% seizure 绘制zoom-in子图
 % 提示：生成的图像不能中途关闭，否则保存失败
 % ------------------手动输入想要显示的时间点----------------------/////////////
-time_points = [6304 6330 6715 6733 6935 6947 6973 7914 7931 8153 9959]; % <<< 修改此处：具体时间点（5~10个，更多也可以）
+time_points = [1000 1200 3600 3659 3810 6000 6360 7860]; % <<< 修改此处：具体时间点（5~10个，更多也可以）
 %---------------------------------------------------------------/////////////
 my_zoom_plot(d_plot,EEG,time_points);
 

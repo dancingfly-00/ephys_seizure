@@ -19,3 +19,8 @@ data/     本地数据（不入库）
 docs/     文档
 
 
+## 第三方依赖（需本地安装）
+本项目依赖以下工具包，需自行下载/放置，并在 `E:\Ephys\code\LWQ` 路径：
+- EEGLAB
+- TDTMatlabSDK (TDTSDK)
+- Open Ephys MATLAB tools
