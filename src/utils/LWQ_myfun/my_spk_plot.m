@@ -6,12 +6,13 @@ disp('plot spike detection result:');
 fig_seizure = figure('Name', 'Spike Frequency and Seizure Intervals','NumberTitle', 'on', 'Position', [100, 100, 1200, 600]);
 ax = gca;                                % 获取当前坐标轴句柄
 hold(ax, 'on');                          % 显式保持叠加绘制
+N = length(spk_counts);                  % 定义数据长度
 % 1) 绘制原始曲线
 plot(1:length(spk_counts), spk_counts, 'b-', 'LineWidth', 1.5);
 % 2) 绘制阈值线
 yline(seizure_threshold, '--', 'Threshold', ...
     'Color', [1 0 0], 'LineWidth', 1.5, ...
-    'FontSize', 9, 'FontWeight', 'bold', ...
+    'FontSize', 12, 'FontWeight', 'bold', ...
     'LabelHorizontalAlignment', 'right');
 % 获取坐标轴范围（供填充和文字定位使用）
 y_lim = ylim(ax);
@@ -28,7 +29,7 @@ for i = 1:size(stim_intervals, 1)
     % 文字放在虚线中间高度
     y_mid = y_lim(1) + 0.5*(y_lim(2)-y_lim(1));   % y 轴 50% 处
     text(ax, stim_intervals(i,1), y_mid, 'stimulation', ...
-        'Color', 'r', 'FontSize', 9, 'FontWeight', 'bold', ...
+        'Color', 'r', 'FontSize', 12, 'FontWeight', 'bold', ...
         'HorizontalAlignment', 'left', 'VerticalAlignment', 'middle');
 end
 % 4) 绘制癫痫区间（红色）--高亮符合条件的区间（填充背景）
@@ -37,7 +38,7 @@ for i = 1:size(seizure_intervals,1)
     y = [y_lim(1), y_lim(1), y_lim(2), y_lim(2)];
     fill(ax, x, y, 'r', 'FaceAlpha', 0.2, 'EdgeColor', 'none');
     %区间标号
-    text(ax, mean([seizure_intervals(i,1), seizure_intervals(i,2)]),y_lim(2)*0.95,sprintf('%d',i),'HorizontalAlignment','center','FontWeight','bold','Color','r');
+%    text(ax, mean([seizure_intervals(i,1), seizure_intervals(i,2)]),y_lim(2)*0.95,sprintf('%d',i),'HorizontalAlignment','center','FontWeight','bold','Color','r');
 end
 hold(ax, 'off');
 % 5) 添加坐标轴标签
@@ -45,6 +46,11 @@ xlabel(ax, 'time (s)');
 ylabel(ax, 'spike per second');
 title(ax, 'Spike frequency dynamics and seizure period');
 grid(ax, 'on');
+
+% ===================== 关键修改：固定横轴 =====================
+xlim(ax, [1, N]);                        % <<< 修改：横轴严格等于数据长度
+set(ax, 'XLimMode', 'manual');           % <<< 修改：防止后续自动缩放
+%=============================================================
 % ------------------ 在图中显示检测结果 ------------------
 info_text = sprintf('%d seizure intervals (>=%d Hz, >= %d s)', ...% 第一行：统计信息
     size(seizure_intervals,1), seizure_threshold, min_duration);
@@ -58,7 +64,7 @@ y_lim = ylim;
 x_text = x_lim(1) + 0.02 * (x_lim(2) - x_lim(1));% 位置定义在坐标轴的数据空间中
 y_text = y_lim(2) - 0.02 * (y_lim(2) - y_lim(1));
 hText = text(ax, x_text, y_text, info_text, ...% 创建 text 对象，先不设置背景色
-    'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'FontSize', 10, 'FontName', 'Arial', 'Margin', 6, 'BackgroundColor', 'none', ...      % 关键：文字本身背景透明
+    'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'FontSize', 12, 'FontName', 'Arial', 'Margin', 6, 'BackgroundColor', 'none', ...      % 关键：文字本身背景透明
     'EdgeColor', 'none');               % 关键：文字本身无边框
 %然后，在文字下方创建一个半透明的矩形 (patch) 作为背景
 text_extent = get(hText, 'Extent');% 获取 text 对象的范围，单位是数据坐标

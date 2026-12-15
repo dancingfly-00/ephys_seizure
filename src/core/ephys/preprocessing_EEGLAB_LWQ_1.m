@@ -52,8 +52,8 @@
 % || 运行该节代码                                                   ||
 % ==================================================================
 % -------------------手动输入2个基本信息----------------------------///////////
-dataPath = 'E:\Ephys\TDT\Subject1-261105-151704';     % <<< 修改此处：TDT数据路径
-ann_text='20261105 Ca-SCA+ KA syst.+ TDT + MRI';           % <<< 修改此处：实验简介，作为最终绘图标题
+dataPath = 'E:\Ephys\TDT\Epilepsy 20260508';     % <<< 修改此处：TDT数据路径
+ann_text='20260508 KA ionto.+ TDT';           % <<< 修改此处：实验简介，作为最终绘图标题
 %---------------------------------------------------------------/////////////
 stim_intervals=[];
 stimu_raw=[];
@@ -131,8 +131,8 @@ disp('1. TDT data initialization finish!');
 % || 运行该节代码                                                   ||
 % ==================================================================
 % -------------------手动输入4个基本信息----------------------------///////////
-dataPath = 'E:\Ephys\2026-07-01_11-55-05';     % <<< 修改此处：open ephys数据路径
-ann_text='20260701 KA ionto + Ephys';           % <<< 修改此处：实验简介，作为最终绘图标题
+dataPath = 'E:\Ephys\2026-06-09_12-03-16';     % <<< 修改此处：open ephys数据路径
+ann_text='KA ionto.+ ephys';           % <<< 修改此处：实验简介，作为最终绘图标题
 recording_no=1;                                % <<< 修改此处：%默认1. 如果有多个recording，指定所要分析的recording编号
 %---------------------------------------------------------------/////////////
 % add to path
@@ -208,11 +208,11 @@ disp('3. stimulation event marked!');
 %    5列6列：其他两个通道
 %-----------------------------------------
 % ---------------选取要分析时间段、质量较好的3个通道----------------///////////
-ch_show=[10 11 12];      % <<< 修改此处：scroll过一遍后填入, 显示3个通道
-selected_ch=10;          % <<< 修改此处：scroll过一遍后填入, 分析1个通道
+ch_show=[2 3 4];      % <<< 修改此处：scroll过一遍后填入, 显示3个通道
+selected_ch=2;          % <<< 修改此处：scroll过一遍后填入, 分析1个通道
 time_start = 5 * 60;     % <<< 修改此处：一般去掉前5min
-time_end = 128 * 60;     % <<< 修改此处：根据实际情况填入,一般是信号时长
-describe_sig='原始数据特征：存在tdt噪声'; % <<< 修改此处：描述信号特征
+time_end = 95 * 60;     % <<< 修改此处：根据实际情况填入,一般是信号时长
+describe_sig='原始数据特征：存在50Hz噪声'; % <<< 修改此处：描述信号特征
 is_notch =1;             % <<< 修改此处：是否notch，默认1，即做notch
 %---------------------------------------------------------------///////////
 is_denoise=0;denoise_interval_sv=[];denoise_f_sv=[]; %声明变量，以免跳过denoise步骤时保存出错
@@ -563,7 +563,7 @@ stim_intervals=[s_on_new' s_off_new'];
 EEG_suffix=[EEG_suffix 'a']; % 删去artifact后
 disp('6. artifact removal finish!');
 %% 7. 保存数据
-save_EE7G_name=['EEG_' EEG_suffix '.mat'];%save_EEG_name=['EEG_' EEG.setname '.mat'];
+save_EEG_name=['EEG_' EEG_suffix '.mat'];%save_EEG_name=['EEG_' EEG.setname '.mat'];
 EEG.setname=EEG_suffix;
 save(save_EEG_name,'EEG'); %保存EEG结构
 if is_notch || is_denoise

@@ -370,7 +370,7 @@ disp('5. output finish!');
 % || plot-->scroll查看spike是否准确标记                                                         ||
 % ==============================================================================================
 %  -----------------填写存储spike的txt文件名--------------///////////
-event_table = readtable('LLspike20261209_233245.txt'); % <<< 修改此处：LLspike*.txt文件名（点击txt文件，可用ctrl+c复制文件名）
+event_table = readtable('LLspike20261215_221443'); % <<< 修改此处：LLspike*.txt文件名（点击txt文件，可用ctrl+c复制文件名）
 %-------------------------------------------------------///////////
 if isempty(event_table)
     warning('no spike in txt file!');

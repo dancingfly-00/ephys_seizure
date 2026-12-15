@@ -86,7 +86,7 @@ jpg_file=['zoom_plot' '.jpg'];
 svg_file=['zoom_plot' '.svg'];
 % 使用 exportgraphics（MATLAB R2020a+ 推荐）
 % try
-exportgraphics(fig_zoom, jpgFile, 'Resolution', 300);
+exportgraphics(fig_zoom, jpg_file, 'Resolution', 300);
 print(gcf, 'my_plot.emf', '-dmeta'); 
 saveas(fig_zoom, svg_file);
 fprintf('保存完成。\n');
