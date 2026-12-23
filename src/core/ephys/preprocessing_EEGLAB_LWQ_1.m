@@ -663,9 +663,3 @@ for i = 1:length(EEG.event)
 end
 fclose(fid);
 fprintf('trigger_onset 已保存到：%s\n', trigger_e_File);
-
-%%
-% %% 1,2,3 code完全分析完，退出MATLAB前运行，移除代码路径
-% rmpath('E:\Ephys\code\LWQ\eeglab-develop');
-% rmpath(genpath('E:\Ephys\code\LWQ\open-ephys-matlab-tools-v1300'));
-% disp('codepath removed! OK to close');

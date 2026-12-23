@@ -34,5 +34,6 @@ keyboard;
 % ------------------手动输入想要显示的时间点----------------------/////////////
 time_points = [1000 2000 2938 4000 5046 5147 5442 5601 5901 6081 6490 6528]; % <<< 修改此处：具体时间点（5~10个，更多也可以）
 %---------------------------------------------------------------/////////////
-my_zoom_plot(d_eeg,EEG,time_points);% 绘制zoom-in子图
+stim_begin=stim_intervals(:,1)';
+my_zoom_plot(d_eeg,EEG,time_points,'stim_begin',stim_begin);% 绘制zoom-in子图
 save('parameter.mat', 'time_points', '-append');
